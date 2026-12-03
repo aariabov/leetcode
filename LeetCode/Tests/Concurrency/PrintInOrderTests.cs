@@ -43,10 +43,33 @@ public class PrintInOrderTests
 
     public class Foo
     {
+        private ManualResetEventSlim _isFirstDone = new ManualResetEventSlim(false);
+        private ManualResetEventSlim _isSecondDone = new ManualResetEventSlim(false);
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone.Set();
+        }
+
+        public void Second(Action printSecond)
+        {
+            _isFirstDone.Wait();
+            printSecond();
+            _isSecondDone.Set();
+        }
+
+        public void Third(Action printThird)
+        {
+            _isSecondDone.Wait();
+            printThird();
+        }
+    }
+
+    public class FooAutoResetEvent
+    {
         private AutoResetEvent _isFirstDone = new AutoResetEvent(false);
         private AutoResetEvent _isSecondDone = new AutoResetEvent(false);
-
-        public Foo() { }
 
         public void First(Action printFirst)
         {
