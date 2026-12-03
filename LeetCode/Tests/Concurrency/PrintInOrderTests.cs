@@ -43,6 +43,42 @@ public class PrintInOrderTests
 
     public class Foo
     {
+        private volatile bool _isFirstDone = false; // volatile чтобы не кешировалось
+        private volatile bool _isSecondDone = false;
+        private object _locker = new object();
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone = true;
+        }
+
+        public void Second(Action printSecond)
+        {
+            var spinner = new SpinWait();
+            while (!_isFirstDone)
+            {
+                spinner.SpinOnce(); // крутим пока _isFirstDone не станет true
+            }
+
+            printSecond();
+            _isSecondDone = true;
+        }
+
+        public void Third(Action printThird)
+        {
+            var spinner = new SpinWait();
+            while (!_isSecondDone)
+            {
+                spinner.SpinOnce();
+            }
+
+            printThird();
+        }
+    }
+
+    public class FooMonitor
+    {
         private readonly object _locker = new object();
         private bool _isFirstDone = false;
         private bool _isSecondDone = false;
