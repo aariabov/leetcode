@@ -30,7 +30,43 @@ public class PrintInOrderTests
         Assert.Equal("firstsecondthird", _stringWriter.ToString());
     }
 
+    [Fact]
+    public async Task Test1()
+    {
+        var foo = new Foo();
+        var task1 = Task.Run(() => foo.First(() => Console.Write("first")));
+        var task2 = Task.Run(() => foo.Third(() => Console.Write("third")));
+        var task3 = Task.Run(() => foo.Second(() => Console.Write("second")));
+        await Task.WhenAll(task1, task2, task3);
+        Assert.Equal("firstsecondthird", _stringWriter.ToString());
+    }
+
     public class Foo
+    {
+        private TaskCompletionSource<bool> _isFirstDone = new TaskCompletionSource<bool>();
+        private TaskCompletionSource<bool> _isSecondDone = new TaskCompletionSource<bool>();
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone.SetResult(true);
+        }
+
+        public void Second(Action printSecond)
+        {
+            _isFirstDone.Task.Wait();
+            printSecond();
+            _isSecondDone.SetResult(true);
+        }
+
+        public void Third(Action printThird)
+        {
+            _isSecondDone.Task.Wait();
+            printThird();
+        }
+    }
+
+    public class FooSemaphore
     {
         private Semaphore _isFirstDone = new(0, 1);
         private Semaphore _isSecondDone = new(0, 1);
@@ -53,17 +89,6 @@ public class PrintInOrderTests
             _isSecondDone.WaitOne();
             printThird();
         }
-    }
-
-    [Fact]
-    public async Task Test1()
-    {
-        var foo = new Foo();
-        var task1 = Task.Run(() => foo.First(() => Console.Write("first")));
-        var task2 = Task.Run(() => foo.Third(() => Console.Write("third")));
-        var task3 = Task.Run(() => foo.Second(() => Console.Write("second")));
-        await Task.WhenAll(task1, task2, task3);
-        Assert.Equal("firstsecondthird", _stringWriter.ToString());
     }
 
     public class FooManualResetEventSlim
