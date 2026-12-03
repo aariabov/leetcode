@@ -30,6 +30,31 @@ public class PrintInOrderTests
         Assert.Equal("firstsecondthird", _stringWriter.ToString());
     }
 
+    public class Foo
+    {
+        private SemaphoreSlim _isFirstDone = new(0, 1);
+        private SemaphoreSlim _isSecondDone = new(0, 1);
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone.Release();
+        }
+
+        public void Second(Action printSecond)
+        {
+            _isFirstDone.Wait();
+            printSecond();
+            _isSecondDone.Release();
+        }
+
+        public void Third(Action printThird)
+        {
+            _isSecondDone.Wait();
+            printThird();
+        }
+    }
+
     [Fact]
     public async Task Test1()
     {
@@ -41,7 +66,7 @@ public class PrintInOrderTests
         Assert.Equal("firstsecondthird", _stringWriter.ToString());
     }
 
-    public class Foo
+    public class FooManualResetEventSlim
     {
         private ManualResetEventSlim _isFirstDone = new ManualResetEventSlim(false);
         private ManualResetEventSlim _isSecondDone = new ManualResetEventSlim(false);
