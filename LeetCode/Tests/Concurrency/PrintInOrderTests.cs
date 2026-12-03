@@ -43,6 +43,33 @@ public class PrintInOrderTests
 
     public class Foo
     {
+        private AutoResetEvent _isFirstDone = new AutoResetEvent(false);
+        private AutoResetEvent _isSecondDone = new AutoResetEvent(false);
+
+        public Foo() { }
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone.Set();
+        }
+
+        public void Second(Action printSecond)
+        {
+            _isFirstDone.WaitOne(); // ждем первый
+            printSecond();
+            _isSecondDone.Set(); // пропускаем второй
+        }
+
+        public void Third(Action printThird)
+        {
+            _isSecondDone.WaitOne();
+            printThird();
+        }
+    }
+
+    public class FooSpinWait
+    {
         private volatile bool _isFirstDone = false; // volatile чтобы не кешировалось
         private volatile bool _isSecondDone = false;
         private object _locker = new object();
