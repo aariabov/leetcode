@@ -32,8 +32,8 @@ public class PrintInOrderTests
 
     public class Foo
     {
-        private SemaphoreSlim _isFirstDone = new(0, 1);
-        private SemaphoreSlim _isSecondDone = new(0, 1);
+        private Semaphore _isFirstDone = new(0, 1);
+        private Semaphore _isSecondDone = new(0, 1);
 
         public void First(Action printFirst)
         {
@@ -43,14 +43,14 @@ public class PrintInOrderTests
 
         public void Second(Action printSecond)
         {
-            _isFirstDone.Wait();
+            _isFirstDone.WaitOne();
             printSecond();
             _isSecondDone.Release();
         }
 
         public void Third(Action printThird)
         {
-            _isSecondDone.Wait();
+            _isSecondDone.WaitOne();
             printThird();
         }
     }
