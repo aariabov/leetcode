@@ -49,10 +49,44 @@ public class FooBarTests
 
     public class FooBar
     {
+        private ManualResetEventSlim _fooEvent = new(true);
+        private ManualResetEventSlim _barEvent = new(false);
+        private int n;
+
+        public FooBar(int n)
+        {
+            this.n = n;
+        }
+
+        public void Foo(Action printFoo)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _fooEvent.Wait();
+                printFoo();
+                _fooEvent.Reset();
+                _barEvent.Set();
+            }
+        }
+
+        public void Bar(Action printBar)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _barEvent.Wait();
+                printBar();
+                _barEvent.Reset();
+                _fooEvent.Set();
+            }
+        }
+    }
+
+    public class FooBarSpinWait
+    {
         private int n;
         private volatile bool _isFoo = true;
 
-        public FooBar(int n)
+        public FooBarSpinWait(int n)
         {
             this.n = n;
         }
