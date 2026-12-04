@@ -72,12 +72,62 @@ public class ZeroEvenOddTests
 
     public class ZeroEvenOdd
     {
+        private SemaphoreSlim _zeroEvent = new SemaphoreSlim(1, 1);
+        private SemaphoreSlim _oddEvent = new SemaphoreSlim(0, 1);
+        private SemaphoreSlim _evenEvent = new SemaphoreSlim(0, 1);
+        private int n;
+
+        public ZeroEvenOdd(int n)
+        {
+            this.n = n;
+        }
+
+        public void Zero(Action<int> printNumber)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _zeroEvent.Wait();
+                printNumber(0);
+                if (i % 2 == 0)
+                {
+                    _oddEvent.Release();
+                }
+                else
+                {
+                    _evenEvent.Release();
+                }
+            }
+        }
+
+        public void Odd(Action<int> printNumber)
+        {
+            for (int i = 1; i <= n; i += 2)
+            {
+                _oddEvent.Wait();
+                printNumber(i);
+                _zeroEvent.Release();
+            }
+        }
+
+        public void Even(Action<int> printNumber)
+        {
+            for (int i = 2; i <= n; i += 2)
+            {
+                _evenEvent.Wait();
+                printNumber(i);
+                _zeroEvent.Release();
+            }
+        }
+    }
+
+    public class ZeroEvenOddAutoResetEvent
+    {
         private AutoResetEvent _zeroEvent = new AutoResetEvent(true);
         private AutoResetEvent _evenEvent = new AutoResetEvent(false);
         private AutoResetEvent _oddEvent = new AutoResetEvent(false);
         private int n;
 
-        public ZeroEvenOdd(int n)
+        public ZeroEvenOddAutoResetEvent(int n)
         {
             this.n = n;
         }
