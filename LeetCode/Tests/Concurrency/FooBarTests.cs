@@ -49,11 +49,43 @@ public class FooBarTests
 
     public class FooBar
     {
+        private SemaphoreSlim _fooSemaphore = new SemaphoreSlim(1, 1);
+        private SemaphoreSlim _barSemaphore = new SemaphoreSlim(0, 1);
+        private int n;
+
+        public FooBar(int n)
+        {
+            this.n = n;
+        }
+
+        public void Foo(Action printFoo)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _fooSemaphore.Wait();
+                printFoo();
+                _barSemaphore.Release();
+            }
+        }
+
+        public void Bar(Action printBar)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _barSemaphore.Wait();
+                printBar();
+                _fooSemaphore.Release();
+            }
+        }
+    }
+
+    public class FooBarManualResetEventSlim
+    {
         private ManualResetEventSlim _fooEvent = new(true);
         private ManualResetEventSlim _barEvent = new(false);
         private int n;
 
-        public FooBar(int n)
+        public FooBarManualResetEventSlim(int n)
         {
             this.n = n;
         }
