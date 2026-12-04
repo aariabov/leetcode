@@ -49,11 +49,45 @@ public class FooBarTests
 
     public class FooBar
     {
+        private ManualResetEvent _fooEvent = new ManualResetEvent(true);
+        private ManualResetEvent _barEvent = new ManualResetEvent(false);
+        private int n;
+
+        public FooBar(int n)
+        {
+            this.n = n;
+        }
+
+        public void Foo(Action printFoo)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _fooEvent.WaitOne();
+                printFoo();
+                _fooEvent.Reset();
+                _barEvent.Set();
+            }
+        }
+
+        public void Bar(Action printBar)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                _barEvent.WaitOne();
+                printBar();
+                _barEvent.Reset();
+                _fooEvent.Set();
+            }
+        }
+    }
+
+    public class FooBarAutoResetEvent
+    {
         private int n;
         private AutoResetEvent _fooEvent = new AutoResetEvent(true);
         private AutoResetEvent _barEvent = new AutoResetEvent(false);
 
-        public FooBar(int n)
+        public FooBarAutoResetEvent(int n)
         {
             this.n = n;
         }
