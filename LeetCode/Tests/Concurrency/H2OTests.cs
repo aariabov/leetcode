@@ -99,6 +99,36 @@ public class H2OTests
 
     public class H2O
     {
+        private AutoResetEvent _hEvent = new AutoResetEvent(false);
+        private AutoResetEvent _oEvent = new AutoResetEvent(true); // начинаем с кислорода, водород пока ждет
+        private int _hCount;
+
+        public void Hydrogen(Action releaseHydrogen)
+        {
+            _hEvent.WaitOne();
+            releaseHydrogen();
+            _hCount++;
+            if (_hCount == 1)
+            {
+                _hEvent.Set();
+            }
+            else
+            {
+                _hCount = 0;
+                _oEvent.Set();
+            }
+        }
+
+        public void Oxygen(Action releaseOxygen)
+        {
+            _oEvent.WaitOne();
+            releaseOxygen();
+            _hEvent.Set();
+        }
+    }
+
+    public class H2OMonitor
+    {
         private int _hCount;
         private int _oCount;
         private readonly object _lock = new();
