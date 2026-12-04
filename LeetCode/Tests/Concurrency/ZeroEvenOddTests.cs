@@ -75,9 +75,84 @@ public class ZeroEvenOddTests
         private bool _isZero = true;
         private bool _isOdd = false;
         private bool _isEven = false;
+        private object _lock = new object();
         private int n;
 
         public ZeroEvenOdd(int n)
+        {
+            this.n = n;
+        }
+
+        public void Zero(Action<int> printNumber)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                lock (_lock)
+                {
+                    while (!_isZero)
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                    printNumber(0);
+                    _isZero = false;
+                    if (i % 2 == 0)
+                    {
+                        _isOdd = true;
+                    }
+                    else
+                    {
+                        _isEven = true;
+                    }
+                    Monitor.PulseAll(_lock);
+                }
+            }
+        }
+
+        public void Odd(Action<int> printNumber)
+        {
+            for (int i = 1; i <= n; i += 2)
+            {
+                lock (_lock)
+                {
+                    while (!_isOdd)
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                    printNumber(i);
+                    _isOdd = false;
+                    _isZero = true;
+                    Monitor.PulseAll(_lock);
+                }
+            }
+        }
+
+        public void Even(Action<int> printNumber)
+        {
+            for (int i = 2; i <= n; i += 2)
+            {
+                lock (_lock)
+                {
+                    while (!_isEven)
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                    printNumber(i);
+                    _isEven = false;
+                    _isZero = true;
+                    Monitor.PulseAll(_lock);
+                }
+            }
+        }
+    }
+
+    public class ZeroEvenOddSpinWait
+    {
+        private bool _isZero = true;
+        private bool _isOdd = false;
+        private bool _isEven = false;
+        private int n;
+
+        public ZeroEvenOddSpinWait(int n)
         {
             this.n = n;
         }
