@@ -49,11 +49,57 @@ public class FooBarTests
 
     public class FooBar
     {
+        private int n;
+        private object _lock = new object();
+        private volatile bool _isFooDone = false;
+
+        public FooBar(int n)
+        {
+            this.n = n;
+        }
+
+        public void Foo(Action printFoo)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                lock (_lock)
+                {
+                    while (_isFooDone)
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                    printFoo();
+                    _isFooDone = true;
+                    Monitor.Pulse(_lock);
+                }
+            }
+        }
+
+        public void Bar(Action printBar)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                lock (_lock)
+                {
+                    while (!_isFooDone)
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                    printBar();
+                    _isFooDone = false;
+                    Monitor.Pulse(_lock);
+                }
+            }
+        }
+    }
+
+    public class FooBarBarrier
+    {
         private Barrier _barrier = new Barrier(2);
         private volatile bool _isFooDone = false;
         private int n;
 
-        public FooBar(int n)
+        public FooBarBarrier(int n)
         {
             this.n = n;
         }
