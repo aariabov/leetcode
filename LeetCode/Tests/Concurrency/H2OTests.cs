@@ -99,96 +99,45 @@ public class H2OTests
 
     public class H2O
     {
-        private SemaphoreSlim hSemaphore = new SemaphoreSlim(2);
-        private SemaphoreSlim oSemaphore = new SemaphoreSlim(1);
-        private SemaphoreSlim mutex = new SemaphoreSlim(1); // для защиты hydrogenCount от состояния гонки, выстраивает потоки Hydrogen в очередь
-
-        private int hydrogenCount = 0;
+        private int _hCount;
+        private int _oCount;
+        private readonly object _lock = new();
 
         public void Hydrogen(Action releaseHydrogen)
         {
-            hSemaphore.Wait();
-            mutex.Wait();
-
-            hydrogenCount++;
-
-            releaseHydrogen();
-
-            if (hydrogenCount == 2)
+            lock (_lock)
             {
-                oSemaphore.Release();
-            }
-
-            mutex.Release();
-        }
-
-        public void Oxygen(Action releaseOxygen)
-        {
-            oSemaphore.Wait();
-
-            releaseOxygen();
-
-            hydrogenCount = 0;
-            hSemaphore.Release(2);
-        }
-    }
-
-    // мое костыльное решение
-    public class H2OSpinLocker
-    {
-        private volatile char[] _arr = new char[3];
-        private volatile int _idx = 0;
-        private object _locker = new object();
-
-        public void Hydrogen(Action releaseHydrogen)
-        {
-            // можно выполнять если есть 0 или 1 H
-            var spinner = new System.Threading.SpinWait();
-            while (true)
-            {
-                lock (_locker)
+                while (_hCount == 2)
                 {
-                    if (_arr.Count(i => i == 'H') < 2)
-                    {
-                        _arr[_idx] = 'H';
-                        _idx++;
-                        releaseHydrogen();
-                        if (_idx > 2)
-                        {
-                            _arr = new char[3];
-                            _idx = 0;
-                        }
-                        return;
-                    }
+                    Monitor.Wait(_lock);
                 }
-
-                spinner.SpinOnce();
+                releaseHydrogen();
+                _hCount++;
+                if (_oCount == 1 && _hCount == 2)
+                {
+                    _oCount = 0;
+                    _hCount = 0;
+                    Monitor.PulseAll(_lock);
+                }
             }
         }
 
         public void Oxygen(Action releaseOxygen)
         {
-            // можно выполнять если нет O
-            var spinner = new System.Threading.SpinWait();
-            while (true)
+            lock (_lock)
             {
-                lock (_locker)
+                while (_oCount == 1)
                 {
-                    if (!_arr.Contains('O'))
-                    {
-                        _arr[_idx] = 'O';
-                        _idx++;
-                        releaseOxygen();
-                        if (_idx > 2)
-                        {
-                            _arr = new char[3];
-                            _idx = 0;
-                        }
-                        return;
-                    }
+                    Monitor.Wait(_lock);
                 }
-
-                spinner.SpinOnce();
+                releaseOxygen();
+                _oCount++;
+                if (_oCount == 1 && _hCount == 2)
+                {
+                    _oCount = 0;
+                    _hCount = 0;
+                    Monitor.PulseAll(_lock);
+                }
             }
         }
     }
