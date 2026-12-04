@@ -72,12 +72,77 @@ public class ZeroEvenOddTests
 
     public class ZeroEvenOdd
     {
+        private bool _isZero = true;
+        private bool _isOdd = false;
+        private bool _isEven = false;
+        private int n;
+
+        public ZeroEvenOdd(int n)
+        {
+            this.n = n;
+        }
+
+        public void Zero(Action<int> printNumber)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var spinner = new SpinWait();
+                while (!_isZero)
+                {
+                    spinner.SpinOnce();
+                }
+                printNumber(0);
+                _isZero = false;
+                if (i % 2 == 0)
+                {
+                    _isOdd = true;
+                }
+                else
+                {
+                    _isEven = true;
+                }
+            }
+        }
+
+        public void Odd(Action<int> printNumber)
+        {
+            for (int i = 1; i <= n; i += 2)
+            {
+                var spinner = new SpinWait();
+                while (!_isOdd)
+                {
+                    spinner.SpinOnce();
+                }
+                printNumber(i);
+                _isOdd = false;
+                _isZero = true;
+            }
+        }
+
+        public void Even(Action<int> printNumber)
+        {
+            for (int i = 2; i <= n; i += 2)
+            {
+                var spinner = new SpinWait();
+                while (!_isEven)
+                {
+                    spinner.SpinOnce();
+                }
+                printNumber(i);
+                _isEven = false;
+                _isZero = true;
+            }
+        }
+    }
+
+    public class ZeroEvenOddSemaphoreSlim
+    {
         private SemaphoreSlim _zeroEvent = new SemaphoreSlim(1, 1);
         private SemaphoreSlim _oddEvent = new SemaphoreSlim(0, 1);
         private SemaphoreSlim _evenEvent = new SemaphoreSlim(0, 1);
         private int n;
 
-        public ZeroEvenOdd(int n)
+        public ZeroEvenOddSemaphoreSlim(int n)
         {
             this.n = n;
         }
