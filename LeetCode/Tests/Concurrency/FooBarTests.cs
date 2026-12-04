@@ -49,11 +49,51 @@ public class FooBarTests
 
     public class FooBar
     {
+        private Barrier _barrier = new Barrier(2);
+        private volatile bool _isFooDone = false;
+        private int n;
+
+        public FooBar(int n)
+        {
+            this.n = n;
+        }
+
+        public void Foo(Action printFoo)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                printFoo();
+                _isFooDone = true;
+                _barrier.SignalAndWait(); // выполнили работу и выставляем барьер, чтобы подождать Bar
+            }
+        }
+
+        public void Bar(Action printBar)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                var spinner = new SpinWait();
+                while (!_isFooDone)
+                {
+                    spinner.SpinOnce();
+                }
+                printBar();
+                _isFooDone = false;
+
+                // Сообщаем барьеру, что оба потока завершили фазу;
+                // барьер атомарно разблокирует оба потока для следующей итерации
+                _barrier.SignalAndWait();
+            }
+        }
+    }
+
+    public class FooBarSemaphore
+    {
         private Semaphore _fooSemaphore = new(1, 1);
         private Semaphore _barSemaphore = new(0, 1);
         private int n;
 
-        public FooBar(int n)
+        public FooBarSemaphore(int n)
         {
             this.n = n;
         }
