@@ -113,6 +113,98 @@ public class FizzBuzzTests
 
         public void Fizz(Action printFizz)
         {
+            lock (_lock)
+            {
+                while (i <= n)
+                {
+                    if (i % 3 == 0 && i % 5 != 0)
+                    {
+                        printFizz();
+                        i++;
+                        Monitor.PulseAll(_lock);
+                    }
+                    else
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                }
+            }
+        }
+
+        public void Buzz(Action printBuzz)
+        {
+            lock (_lock)
+            {
+                while (i <= n)
+                {
+                    if (i % 5 == 0 && i % 3 != 0)
+                    {
+                        printBuzz();
+                        i++;
+                        Monitor.PulseAll(_lock);
+                    }
+                    else
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                }
+            }
+        }
+
+        public void Fizzbuzz(Action printFizzBuzz)
+        {
+            lock (_lock)
+            {
+                while (i <= n)
+                {
+                    if (i % 3 == 0 && i % 5 == 0)
+                    {
+                        printFizzBuzz();
+                        i++;
+                        Monitor.PulseAll(_lock);
+                    }
+                    else
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                }
+            }
+        }
+
+        public void Number(Action<int> printNumber)
+        {
+            lock (_lock)
+            {
+                while (i <= n)
+                {
+                    if (i % 3 != 0 && i % 5 != 0)
+                    {
+                        printNumber(i);
+                        i++;
+                        Monitor.PulseAll(_lock);
+                    }
+                    else
+                    {
+                        Monitor.Wait(_lock);
+                    }
+                }
+            }
+        }
+    }
+
+    public class FizzBuzzLock
+    {
+        private int n;
+        private int i = 1;
+        private object _lock = new object();
+
+        public FizzBuzzLock(int n)
+        {
+            this.n = n;
+        }
+
+        public void Fizz(Action printFizz)
+        {
             while (i <= n)
             {
                 lock (_lock)
