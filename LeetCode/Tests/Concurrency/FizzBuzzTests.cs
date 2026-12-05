@@ -104,9 +104,77 @@ public class FizzBuzzTests
     {
         private int n;
         private int i = 1;
-        private object _lock = new object();
+        private AutoResetEvent _event = new AutoResetEvent(true);
 
         public FizzBuzz(int n)
+        {
+            this.n = n;
+        }
+
+        public void Fizzbuzz(Action printFizzBuzz)
+        {
+            while (i <= n)
+            {
+                _event.WaitOne();
+                if (i <= n && i % 3 == 0 && i % 5 == 0)
+                {
+                    printFizzBuzz();
+                    i++;
+                }
+                _event.Set();
+            }
+        }
+
+        public void Fizz(Action printFizz)
+        {
+            while (i <= n)
+            {
+                _event.WaitOne();
+                if (i <= n && i % 3 == 0 && i % 5 != 0)
+                {
+                    printFizz();
+                    i++;
+                }
+                _event.Set();
+            }
+        }
+
+        public void Buzz(Action printBuzz)
+        {
+            while (i <= n)
+            {
+                _event.WaitOne();
+                if (i <= n && i % 5 == 0 && i % 3 != 0)
+                {
+                    printBuzz();
+                    i++;
+                }
+                _event.Set();
+            }
+        }
+
+        public void Number(Action<int> printNumber)
+        {
+            while (i <= n)
+            {
+                _event.WaitOne();
+                if (i <= n && i % 3 != 0 && i % 5 != 0)
+                {
+                    printNumber(i);
+                    i++;
+                }
+                _event.Set();
+            }
+        }
+    }
+
+    public class FizzBuzzMonitor
+    {
+        private int n;
+        private int i = 1;
+        private object _lock = new object();
+
+        public FizzBuzzMonitor(int n)
         {
             this.n = n;
         }
