@@ -103,77 +103,70 @@ public class FizzBuzzTests
     public class FizzBuzz
     {
         private int n;
-        private volatile int i = 1;
+        private int i = 1;
+        private object _lock = new object();
 
         public FizzBuzz(int n)
         {
             this.n = n;
         }
 
-        public void Fizzbuzz(Action printFizzBuzz)
-        {
-            var spinner = new SpinWait();
-            while (i <= n)
-            {
-                if (i % 3 == 0 && i % 5 == 0)
-                {
-                    printFizzBuzz();
-                    Interlocked.Increment(ref i);
-                }
-                else
-                {
-                    spinner.SpinOnce();
-                }
-            }
-        }
-
         public void Fizz(Action printFizz)
         {
-            var spinner = new SpinWait();
             while (i <= n)
             {
-                if (i % 3 == 0 && i % 5 != 0)
+                lock (_lock)
                 {
-                    printFizz();
-                    Interlocked.Increment(ref i);
-                }
-                else
-                {
-                    spinner.SpinOnce();
+                    if (i <= n && i % 3 == 0 && i % 5 != 0)
+                    {
+                        printFizz();
+                        i++;
+                    }
                 }
             }
         }
 
         public void Buzz(Action printBuzz)
         {
-            var spinner = new SpinWait();
             while (i <= n)
             {
-                if (i % 5 == 0 && i % 3 != 0)
+                lock (_lock)
                 {
-                    printBuzz();
-                    Interlocked.Increment(ref i);
+                    if (i <= n && i % 5 == 0 && i % 3 != 0)
+                    {
+                        printBuzz();
+                        i++;
+                    }
                 }
-                else
+            }
+        }
+
+        public void Fizzbuzz(Action printFizzBuzz)
+        {
+            while (i <= n)
+            {
+                lock (_lock)
                 {
-                    spinner.SpinOnce();
+                    if (i <= n && i % 3 == 0 && i % 5 == 0)
+                    {
+                        printFizzBuzz();
+                        i++;
+                    }
                 }
             }
         }
 
         public void Number(Action<int> printNumber)
         {
-            var spinner = new SpinWait();
             while (i <= n)
             {
-                if (i % 3 != 0 && i % 5 != 0)
+                lock (_lock)
                 {
-                    printNumber(i);
-                    Interlocked.Increment(ref i);
-                }
-                else
-                {
-                    spinner.SpinOnce();
+                    if (i <= n && i % 3 != 0 && i % 5 != 0)
+                    {
+                        printNumber(i);
+                        i++;
+                    }
                 }
             }
         }
