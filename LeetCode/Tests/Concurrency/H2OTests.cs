@@ -99,6 +99,36 @@ public class H2OTests
 
     public class H2O
     {
+        private SemaphoreSlim _hSemaphore = new SemaphoreSlim(0, 2);
+        private SemaphoreSlim _oSemaphore = new SemaphoreSlim(1, 1);
+        private int _hCount;
+        private object _lock = new object();
+
+        public void Hydrogen(Action releaseHydrogen)
+        {
+            lock (_lock)
+            {
+                _hSemaphore.Wait();
+                releaseHydrogen();
+                _hCount++;
+                if (_hCount == 2)
+                {
+                    _hCount = 0;
+                    _oSemaphore.Release();
+                }
+            }
+        }
+
+        public void Oxygen(Action releaseOxygen)
+        {
+            _oSemaphore.Wait();
+            releaseOxygen();
+            _hSemaphore.Release(2);
+        }
+    }
+
+    public class H2OAutoResetEvent
+    {
         private AutoResetEvent _hEvent = new AutoResetEvent(false);
         private AutoResetEvent _oEvent = new AutoResetEvent(true); // начинаем с кислорода, водород пока ждет
         private int _hCount;
