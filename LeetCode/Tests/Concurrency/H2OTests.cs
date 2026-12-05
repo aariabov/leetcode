@@ -101,6 +101,35 @@ public class H2OTests
     {
         private SemaphoreSlim _hSemaphore = new SemaphoreSlim(0, 2);
         private SemaphoreSlim _oSemaphore = new SemaphoreSlim(1, 1);
+        private SemaphoreSlim _lockSemaphore = new SemaphoreSlim(1, 1);
+        private int _hCount;
+
+        public void Hydrogen(Action releaseHydrogen)
+        {
+            _hSemaphore.Wait();
+            _lockSemaphore.Wait(); // аналог lock
+            releaseHydrogen();
+            _hCount++;
+            if (_hCount == 2)
+            {
+                _hCount = 0;
+                _oSemaphore.Release();
+            }
+            _lockSemaphore.Release();
+        }
+
+        public void Oxygen(Action releaseOxygen)
+        {
+            _oSemaphore.Wait();
+            releaseOxygen();
+            _hSemaphore.Release(2);
+        }
+    }
+
+    public class H2OSemaphoreSlimLock
+    {
+        private SemaphoreSlim _hSemaphore = new SemaphoreSlim(0, 2);
+        private SemaphoreSlim _oSemaphore = new SemaphoreSlim(1, 1);
         private int _hCount;
         private object _lock = new object();
 
