@@ -103,10 +103,61 @@ public class FizzBuzzTests
     public class FizzBuzz
     {
         private int n;
+        private Barrier _barrier = new Barrier(4);
+
+        public FizzBuzz(int n)
+        {
+            this.n = n;
+        }
+
+        public void Fizzbuzz(Action printFizzBuzz)
+        {
+            for (int step = 1; step <= n; step++)
+            {
+                if (step % 3 == 0 && step % 5 == 0)
+                    printFizzBuzz();
+                _barrier.SignalAndWait();
+            }
+        }
+
+        public void Fizz(Action printFizz)
+        {
+            for (int step = 1; step <= n; step++)
+            {
+                if (step % 3 == 0 && step % 5 != 0)
+                    printFizz();
+                _barrier.SignalAndWait();
+            }
+        }
+
+        public void Buzz(Action printBuzz)
+        {
+            for (int step = 1; step <= n; step++)
+            {
+                if (step % 5 == 0 && step % 3 != 0)
+                    printBuzz();
+                _barrier.SignalAndWait();
+            }
+        }
+
+        public void Number(Action<int> printNumber)
+        {
+            for (int step = 1; step <= n; step++)
+            {
+                if (step % 3 != 0 && step % 5 != 0)
+                    printNumber(step);
+                _barrier.SignalAndWait();
+            }
+        }
+    }
+
+    public class FizzBuzzAutoResetEvent
+    {
+        private int n;
         private int i = 1;
         private AutoResetEvent _event = new AutoResetEvent(true);
 
-        public FizzBuzz(int n)
+        public FizzBuzzAutoResetEvent(int n)
         {
             this.n = n;
         }
@@ -327,6 +378,85 @@ public class FizzBuzzTests
                         printNumber(i);
                         i++;
                     }
+                }
+            }
+        }
+    }
+
+    public class FizzBuzzSpinWait
+    {
+        private int n;
+        private volatile int i = 1;
+
+        public FizzBuzzSpinWait(int n)
+        {
+            this.n = n;
+        }
+
+        public void Fizzbuzz(Action printFizzBuzz)
+        {
+            var spinner = new SpinWait();
+            while (i <= n)
+            {
+                if (i % 3 == 0 && i % 5 == 0)
+                {
+                    printFizzBuzz();
+                    Interlocked.Increment(ref i);
+                }
+                else
+                {
+                    spinner.SpinOnce();
+                }
+            }
+        }
+
+        public void Fizz(Action printFizz)
+        {
+            var spinner = new SpinWait();
+            while (i <= n)
+            {
+                if (i % 3 == 0 && i % 5 != 0)
+                {
+                    printFizz();
+                    Interlocked.Increment(ref i);
+                }
+                else
+                {
+                    spinner.SpinOnce();
+                }
+            }
+        }
+
+        public void Buzz(Action printBuzz)
+        {
+            var spinner = new SpinWait();
+            while (i <= n)
+            {
+                if (i % 5 == 0 && i % 3 != 0)
+                {
+                    printBuzz();
+                    Interlocked.Increment(ref i);
+                }
+                else
+                {
+                    spinner.SpinOnce();
+                }
+            }
+        }
+
+        public void Number(Action<int> printNumber)
+        {
+            var spinner = new SpinWait();
+            while (i <= n)
+            {
+                if (i % 3 != 0 && i % 5 != 0)
+                {
+                    printNumber(i);
+                    Interlocked.Increment(ref i);
+                }
+                else
+                {
+                    spinner.SpinOnce();
                 }
             }
         }
