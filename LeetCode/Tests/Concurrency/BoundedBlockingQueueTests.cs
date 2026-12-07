@@ -78,8 +78,47 @@ public class BoundedBlockingQueueTests
         private int _capacity;
         private object _lock = new object();
         private ConcurrentQueue<int> _queue = new();
+        private SemaphoreSlim _enSemaphore;
+        private SemaphoreSlim _deSemaphore;
 
         public BoundedBlockingQueue(int capacity)
+        {
+            _capacity = capacity;
+            _enSemaphore = new SemaphoreSlim(capacity, capacity);
+            _deSemaphore = new SemaphoreSlim(0, capacity);
+        }
+
+        public int Size()
+        {
+            lock (_lock)
+            {
+                return _queue.Count;
+            }
+        }
+
+        public int Dequeue()
+        {
+            _deSemaphore.Wait();
+            _queue.TryDequeue(out var el);
+            _enSemaphore.Release();
+            return el;
+        }
+
+        public void Enqueue(int element)
+        {
+            _enSemaphore.Wait();
+            _queue.Enqueue(element);
+            _deSemaphore.Release();
+        }
+    }
+
+    public class BoundedBlockingQueueSpinWait
+    {
+        private int _capacity;
+        private object _lock = new object();
+        private ConcurrentQueue<int> _queue = new();
+
+        public BoundedBlockingQueueSpinWait(int capacity)
         {
             _capacity = capacity;
         }
