@@ -77,9 +77,50 @@ public class BoundedBlockingQueueTests
     {
         private int _capacity;
         private object _lock = new object();
-        private Queue<int> _queue = new Queue<int>();
+        private ConcurrentQueue<int> _queue = new();
 
         public BoundedBlockingQueue(int capacity)
+        {
+            _capacity = capacity;
+        }
+
+        public int Size()
+        {
+            lock (_lock)
+            {
+                return _queue.Count;
+            }
+        }
+
+        public int Dequeue()
+        {
+            var spinner = new SpinWait();
+            while (_queue.Count == 0)
+            {
+                spinner.SpinOnce();
+            }
+            _queue.TryDequeue(out var el);
+            return el;
+        }
+
+        public void Enqueue(int element)
+        {
+            var spinner = new SpinWait();
+            while (_queue.Count == _capacity)
+            {
+                spinner.SpinOnce();
+            }
+            _queue.Enqueue(element);
+        }
+    }
+
+    public class BoundedBlockingQueueMonitor
+    {
+        private int _capacity;
+        private object _lock = new object();
+        private Queue<int> _queue = new Queue<int>();
+
+        public BoundedBlockingQueueMonitor(int capacity)
         {
             _capacity = capacity;
         }
