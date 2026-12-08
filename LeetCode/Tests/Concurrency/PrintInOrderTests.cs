@@ -43,6 +43,89 @@ public class PrintInOrderTests
 
     public class Foo
     {
+        private SpinLock _spinLock = new SpinLock();
+        private int _step = 1;
+
+        public void First(Action printFirst)
+        {
+            // Первый поток не ждёт других, но захватывает замок для безопасного изменения _step
+            bool lockTaken = false;
+            try
+            {
+                _spinLock.Enter(ref lockTaken);
+                printFirst();
+                _step = 2;
+            }
+            finally
+            {
+                if (lockTaken)
+                    _spinLock.Exit();
+            }
+        }
+
+        public void Second(Action printSecond)
+        {
+            WaitForStep(2);
+
+            bool lockTaken = false;
+            try
+            {
+                _spinLock.Enter(ref lockTaken);
+                printSecond();
+                _step = 3;
+            }
+            finally
+            {
+                if (lockTaken)
+                    _spinLock.Exit();
+            }
+        }
+
+        public void Third(Action printThird)
+        {
+            WaitForStep(3);
+
+            bool lockTaken = false;
+            try
+            {
+                _spinLock.Enter(ref lockTaken);
+                printThird();
+            }
+            finally
+            {
+                if (lockTaken)
+                    _spinLock.Exit();
+            }
+        }
+
+        // Вспомогательный метод безопасного ожидания нужного шага
+        private void WaitForStep(int targetStep)
+        {
+            while (true)
+            {
+                bool lockTaken = false;
+                try
+                {
+                    _spinLock.Enter(ref lockTaken);
+                    if (_step == targetStep)
+                    {
+                        return; // Очередь наступила, выходим (блок finally освободит замок)
+                    }
+                }
+                finally
+                {
+                    if (lockTaken)
+                        _spinLock.Exit();
+                }
+
+                // Даём процессорному ядру небольшую передышку между проверками
+                Thread.Yield();
+            }
+        }
+    }
+
+    public class FooTaskCompletionSource
+    {
         private TaskCompletionSource<bool> _isFirstDone = new TaskCompletionSource<bool>();
         private TaskCompletionSource<bool> _isSecondDone = new TaskCompletionSource<bool>();
 
