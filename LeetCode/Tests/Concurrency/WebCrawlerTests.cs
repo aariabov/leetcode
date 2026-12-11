@@ -125,6 +125,96 @@ public class WebCrawlerTests
     {
         public IList<string> Crawl(string startUrl, HtmlParser htmlParser)
         {
+            var hostName = GetHostName(startUrl);
+            var visited = new ConcurrentDictionary<string, byte>();
+            visited.TryAdd(startUrl, 0);
+
+            // Инициализируем счетчик единицей (для startUrl)
+            using var countdown = new CountdownEvent(1);
+
+            void ProcessUrl(string currentUrl)
+            {
+                try
+                {
+                    var nextUrls = htmlParser.GetUrls(currentUrl);
+
+                    foreach (string nextUrl in nextUrls)
+                    {
+                        if (GetHostName(nextUrl) == hostName && visited.TryAdd(nextUrl, 0))
+                        {
+                            countdown.AddCount();
+                            Task.Run(() => ProcessUrl(nextUrl));
+                        }
+                    }
+                }
+                finally
+                {
+                    countdown.Signal(); // Уменьшаем счетчик при завершении обработки текущего URL
+                }
+            }
+
+            Task.Run(() => ProcessUrl(startUrl));
+
+            // Блокируем главный поток, пока счетчик не дойдет до 0
+            countdown.Wait();
+
+            return new List<string>(visited.Keys);
+        }
+
+        private string GetHostName(string url)
+        {
+            // Формат URL: http://example.org -> пропускаем "http://" (7 символов)
+            int startIndex = 7;
+            int slashIndex = url.IndexOf('/', startIndex);
+            return slashIndex == -1
+                ? url.Substring(startIndex)
+                : url.Substring(startIndex, slashIndex - startIndex);
+        }
+    }
+
+    // решение прошло, но ИИ указал, что есть проблемы
+    class SolutionMy
+    {
+        public IList<string> Crawl(string startUrl, HtmlParser htmlParser)
+        {
+            var startHostName = (new Uri(startUrl)).Host;
+            var results = new HashSet<string>();
+            var queue = new ConcurrentQueue<string>();
+            queue.Enqueue(startUrl);
+            while (queue.Count > 0)
+            {
+                var countDownEvent = new CountdownEvent(1);
+                for (int i = 0; i < queue.Count; i++)
+                {
+                    countDownEvent.AddCount(1);
+                    queue.TryDequeue(out var url);
+                    Task.Run(() =>
+                    {
+                        var curHost = (new Uri(url)).Host;
+                        if (curHost == startHostName && !results.Contains(url))
+                        {
+                            results.Add(url);
+                            var urls = htmlParser.GetUrls(url);
+                            foreach (var childUrl in urls)
+                            {
+                                queue.Enqueue(childUrl);
+                            }
+                        }
+                        countDownEvent.Signal();
+                    });
+                }
+
+                countDownEvent.Signal();
+                countDownEvent.Wait(); // ждем все таски на текущем уровне - тормоза
+            }
+            return results.ToList();
+        }
+    }
+
+    class SolutionConcurrentQueue
+    {
+        public IList<string> Crawl(string startUrl, HtmlParser htmlParser)
+        {
             var startHostName = (new Uri(startUrl)).Host;
             var results = new HashSet<string>();
             var queue = new ConcurrentQueue<Task>();
