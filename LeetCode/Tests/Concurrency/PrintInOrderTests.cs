@@ -43,6 +43,31 @@ public class PrintInOrderTests
 
     public class Foo
     {
+        private CountdownEvent _isFirstDone = new CountdownEvent(1);
+        private CountdownEvent _isSecondDone = new CountdownEvent(1);
+
+        public void First(Action printFirst)
+        {
+            printFirst();
+            _isFirstDone.Signal();
+        }
+
+        public void Second(Action printSecond)
+        {
+            _isFirstDone.Wait();
+            printSecond();
+            _isSecondDone.Signal();
+        }
+
+        public void Third(Action printThird)
+        {
+            _isSecondDone.Wait();
+            printThird();
+        }
+    }
+
+    public class FooSpinLock
+    {
         private SpinLock _spinLock = new SpinLock();
         private int _step = 1;
 
