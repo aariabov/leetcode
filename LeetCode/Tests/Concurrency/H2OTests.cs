@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Xunit.Abstractions;
 
 namespace Tests.Concurrency;
@@ -123,6 +124,34 @@ public class H2OTests
             _oSemaphore.Wait();
             releaseOxygen();
             _hSemaphore.Release(2);
+        }
+    }
+
+    // не проходит на leetcode
+    public class H2OBarrier
+    {
+        private SemaphoreSlim _hSemaphore = new SemaphoreSlim(0, 2);
+        private SemaphoreSlim _oSemaphore = new SemaphoreSlim(1, 1);
+        private Barrier _barrier;
+
+        public H2OBarrier()
+        {
+            _barrier = new Barrier(3, (_) => _oSemaphore.Release());
+        }
+
+        public void Hydrogen(Action releaseHydrogen)
+        {
+            _hSemaphore.Wait();
+            releaseHydrogen();
+            _barrier.SignalAndWait();
+        }
+
+        public void Oxygen(Action releaseOxygen)
+        {
+            _oSemaphore.Wait();
+            releaseOxygen();
+            _hSemaphore.Release(2);
+            _barrier.SignalAndWait();
         }
     }
 
